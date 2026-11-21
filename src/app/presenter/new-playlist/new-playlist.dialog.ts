@@ -1,6 +1,5 @@
 import { Component, ElementRef, HostListener, effect, input, output, signal, ViewChild } from "@angular/core";
 import { bibleLookup } from "@app/api/bible";
-import { TEMPLATES } from "@app/classes/playlist";
 import { nextSunday, translateBibleLoc } from "@app/classes/utils";
 import { ToastComponent } from "@presenter/toasts/toast.component";
 
@@ -32,8 +31,10 @@ export class NewPlaylistDialog {
         return [start, end];
     }
 
-    @HostListener("keydown.control.b")
-    async autoBible() {
+    @HostListener("keydown.control.b", ["$event"])
+    async autoBible(e?: KeyboardEvent) {
+        if (e) e.preventDefault();
+
         let {value, selectionStart, selectionEnd} = this.textarea.nativeElement;
         let [lineStart, lineEnd] = this.extendSelection(value, selectionStart, selectionEnd, "\n");
         let line = value.slice(lineStart, lineEnd);
@@ -72,28 +73,23 @@ export class NewPlaylistDialog {
         }
     }
 
-    @HostListener("keydown.control.`", ["0", "true"])
-    @HostListener("keydown.control.1", ["1", "true"])
-    @HostListener("keydown.control.2", ["2", "true"])
-    @HostListener("keydown.control.3", ["3", "true"])
-    @HostListener("keydown.control.4", ["4", "true"])
-    @HostListener("keydown.control.5", ["5", "true"])
-    async autoType(type: number, fromKeyboard?: boolean) {        
+    @HostListener("keydown.control.`", ["0", "$event"])
+    @HostListener("keydown.control.1", ["1", "$event"])
+    @HostListener("keydown.control.2", ["2", "$event"])
+    @HostListener("keydown.control.3", ["3", "$event"])
+    @HostListener("keydown.control.4", ["4", "$event"])
+    @HostListener("keydown.control.5", ["5", "$event"])
+    async autoType(type: number, e?: KeyboardEvent) {        
+        if (e) e.preventDefault();
+
         let {value, selectionStart, selectionEnd} = this.textarea.nativeElement;
         let [lineStart, lineEnd] = this.extendSelection(value, selectionStart, selectionEnd, "\n");
-        let line = value.slice(lineStart, lineEnd);
+        let line = value.slice(lineStart, lineEnd).trim();
         
-        if (line) {
-            // Simple change of slide type
-            if (line.match(/^[0-9],/)) {
-                line = line.replace(/^[0-9],/, `${type},`);
-            } else {
-                let parts = line.split(/[ :，：]+/, TEMPLATES[type][2].length);
-                parts.unshift(type.toString());
-                line = parts.join(",");
-            }
+        if (line.match(/^[0-9],/)) {
+            line = line.replace(/^[0-9],/, `${type},`);
         } else {
-            line = `${type},`;
+            line = type.toString() + "," + line;
         }
 
         if (line == "0,") {
@@ -116,7 +112,7 @@ export class NewPlaylistDialog {
         let newEnd = lineStart + line.length;
         this.textarea.nativeElement.setSelectionRange(newEnd, newEnd);
 
-        if (!fromKeyboard) {
+        if (!e) { // Toolbar button used, refocus on textbox
             this.textarea.nativeElement.focus();
         }
     }
