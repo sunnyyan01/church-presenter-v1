@@ -1,6 +1,6 @@
 import { Component, ElementRef, HostListener, effect, input, output, signal, ViewChild } from "@angular/core";
-import { bibleLookup } from "@app/api/bible";
-import { nextSunday, translateBibleLoc } from "@app/classes/utils";
+import { bibleLookup, pagifyLookupResults } from "@app/api/bible";
+import { nextSunday } from "@app/classes/utils";
 import { ToastComponent } from "@presenter/toasts/toast.component";
 
 @Component({
@@ -41,7 +41,7 @@ export class NewPlaylistDialog {
         
         let match = /^1,[^,]*,([^,]+)/.exec(line);
         let match2 = /version=(.+)(,|$)/.exec(line);
-        let doTranslation = line.match(/,translate(,|$)/);
+        let doTranslation = /,translate(,|$)/.test(line);
 
         if (!match) {
             this.localErrorMessage.set("Slide type is not 1 (bible)");
@@ -55,15 +55,7 @@ export class NewPlaylistDialog {
         try {
             let results = await bibleLookup(match[1], match2 ? match2[1] : "CUVMPS")
             let toReplace = line + "\nS\n  ";
-            if (results.length == 1) {
-                toReplace += results[0].text;
-            } else {
-                toReplace += results.map(result => (
-                    (doTranslation ? translateBibleLoc(result.loc, true) : result.loc)
-                    + "\n" + result.text
-                )).join("N\n");
-            }
-            toReplace += "\nE";
+            toReplace += pagifyLookupResults(results, doTranslation).join("N\n") + "\nE";
             this.textarea.nativeElement.setRangeText(toReplace, lineStart, lineEnd);
             let newEnd = lineStart + toReplace.length;
             this.textarea.nativeElement.setSelectionRange(newEnd, newEnd);

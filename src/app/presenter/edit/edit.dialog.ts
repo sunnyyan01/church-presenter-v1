@@ -2,8 +2,8 @@ import { Component, computed, effect, ElementRef, HostListener, inject, input, o
 import { BlobServiceClient } from '@azure/storage-blob';
 import { ContentSlide, CONSTRUCTORS } from '@app/classes/playlist';
 import { EditDialogInput, EditDialogOutput } from '@app/classes/edit';
-import { nextSunday, translateBibleLoc } from '@app/classes/utils';
-import { bibleLookup } from '@app/api/bible';
+import { nextSunday } from '@app/classes/utils';
+import { bibleLookup, pagifyLookupResults, translateBibleLoc } from '@app/api/bible';
 import { ToastsService } from '@services/toasts.service';
 import { FilePickerService } from '@services/file-picker.service';
 import { EditField } from './edit-field.component';
@@ -100,16 +100,9 @@ export class EditDialog {
         let doTranslation = !!bibleSlide.subtitle_tr;
         let version = this.autoBibleVersion();
         try {
-            let text = await bibleLookup(loc, version);
-            if (text.length == 1) {
-                this.onChange("subslides", [text[0].text]);
-            } else {
-                this.onChange("subslides", text.map(x => (
-                    doTranslation
-                    ? translateBibleLoc(x.loc, true) + "\n" + x.text
-                    : x.loc + "\n" + x.text
-                )));
-            }
+            let results = await bibleLookup(loc, version);
+            let lines = pagifyLookupResults(results, doTranslation);
+            this.onChange("subslides", lines);
         } catch (e: any) {
             this.toasts.createToast("error", e.message);
             throw e;

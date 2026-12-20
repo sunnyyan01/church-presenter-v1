@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, output, signal } from "@angular/core";
 import { CONSTRUCTORS } from "@app/classes/playlist";
-import { translateBibleLoc } from "@app/classes/utils";
+import { translateBibleLoc } from "@app/api/bible";
 import { FilePickerService } from "@app/services/file-picker.service";
 
 const FRIENDLY_NAMES: Record<string, string> = {
